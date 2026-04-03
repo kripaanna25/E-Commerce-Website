@@ -1,0 +1,64 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Wishlist</title>
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+</head>
+<body>
+
+<h1>Your Wishlist ❤️</h1>
+
+{% if wishlist_items %}
+    {% for item in wishlist_items %}
+        <div class="cart-item">
+            <img src="{{ item.product.image.url }}" class="cart-img">
+
+            <div class="cart-details">
+                <h3>{{ item.product.name }}</h3>
+                <p>₹{{ item.product.price }}</p>
+
+                <!-- ❌ OLD REMOVE (REMOVED) -->
+                <!-- onclick="location.href='...'" -->
+
+                <!-- ✅ NEW REMOVE BUTTON -->
+                <button class="btn btn-remove"
+                    onclick="removeWishlistItem({{ item.product.id }})">
+                    Remove
+                </button>
+
+                <button class="btn btn-increase"
+                    onclick="location.href='{% url 'add_to_cart' item.product.id %}'">
+                    Add to Cart 🛒
+                </button>
+            </div>
+        </div>
+    {% endfor %}
+{% else %}
+    <p>No items in wishlist</p>
+{% endif %}
+
+<!-- 🔥 JS TO SYNC LOCALSTORAGE + DJANGO -->
+<script>
+function removeWishlistItem(id) {
+
+    // 🔥 ALWAYS convert to number
+    id = Number(id);
+
+    let wishlist = JSON.parse(localStorage.getItem("wishlist")) || [];
+
+    // 🔥 FIX TYPE ISSUE
+    wishlist = wishlist.filter(item => Number(item) !== id);
+
+    localStorage.setItem("wishlist", JSON.stringify(wishlist));
+
+    // backend remove
+    fetch(`/wishlist/remove/${id}/`)
+        .then(() => {
+            location.reload();  // refresh page
+        });
+}
+</script>
+
+</body>
+</html>

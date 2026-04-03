@@ -1,0 +1,107 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>My Store</title>
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+</head>
+<body>
+
+    <h1>My Store</h1>
+
+    <!-- 🛒 CART BUTTON -->
+ <div class="top-bar">
+    <a href="{% url 'cart' %}" class="cart-btn">
+        🛒 Cart ({{ cart|length }})
+    </a>
+
+    <a href="{% url 'wishlist' %}" class="wishlist-btn">
+        ❤️ Wishlist (<span id="wishlist-count">0</span>)
+    </a>
+ </div>
+
+    <div class="products">
+        {% for product in products %}
+        
+        <div class="product">
+
+            <!-- ❤️ WISHLIST HEART -->
+            <div class="heart"
+                data-id="{{ product.id }}"
+                onclick="addToWishlist(this, {{ product.id }})">
+    🤍
+            </div>
+
+            <img src="{{ product.image.url }}" alt="image">
+            <h3>{{ product.name }}</h3>
+            <p>₹{{ product.price }}</p>
+
+            <form action="{% url 'add_to_cart' product.id %}" method="post">
+                {% csrf_token %}
+                <button type="submit">Add to Cart</button>
+            </form>
+
+        </div>
+
+        {% endfor %}
+    </div>
+
+    <!-- ❤️ JS FOR HEART TOGGLE -->
+    <script>
+// ❤️ ADD / REMOVE WISHLIST
+function addToWishlist(el, id) {
+    let wishlist = JSON.parse(localStorage.getItem("wishlist")) || [];
+
+    if (wishlist.map(Number).includes(id)) {
+        // REMOVE
+        wishlist = wishlist.filter(item => Number(item) !== id);
+        fetch(`/wishlist/remove/${id}/`);
+    } else {
+        // ADD
+        wishlist.push(id);
+        fetch(`/wishlist/add/${id}/`);
+    }
+
+    localStorage.setItem("wishlist", JSON.stringify(wishlist));
+
+    // 🔥 update UI instantly
+    syncWishlistUI();
+}
+
+
+// 🔥 SYNC UI FUNCTION
+function syncWishlistUI() {
+    let wishlist = JSON.parse(localStorage.getItem("wishlist")) || [];
+
+    // ✅ UPDATE COUNT (THIS WAS MISSING)
+    let countEl = document.getElementById("wishlist-count");
+    if (countEl) {
+        countEl.innerText = wishlist.length;
+    }
+
+    // update hearts
+    document.querySelectorAll(".heart").forEach(el => {
+        let id = parseInt(el.getAttribute("data-id"));
+
+        if (wishlist.map(Number).includes(id)) {
+            el.innerHTML = "❤️";
+        } else {
+            el.innerHTML = "🤍";
+        }
+    });
+}
+
+
+// run on page load
+document.addEventListener("DOMContentLoaded", syncWishlistUI);
+
+// run when returning to page
+document.addEventListener("visibilitychange", function() {
+    if (!document.hidden) {
+        syncWishlistUI();
+    }
+});
+</script>
+</body>
+</html>
